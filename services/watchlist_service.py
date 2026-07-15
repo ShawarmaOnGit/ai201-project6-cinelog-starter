@@ -60,17 +60,20 @@ def get_watchlist(user_id):
     Returns:
         list[dict]: List of film dicts with watchlist metadata attached.
     """
+    # Sort newest-first (date_added descending) to match get_collection() and
+    # because a watchlist is a "what to watch next" queue — the most recently
+    # added film is the one most top-of-mind. See Comment 5 in pr-response.md.
     entries = (
         WatchlistEntry.query
         .filter_by(user_id=user_id)
-        .join(Film)
-        .order_by(Film.title.asc())
+        .order_by(WatchlistEntry.date_added.desc())
         .all()
     )
 
     result = []
     for entry in entries:
-        film_dict = entry.film.to_dict()
+        film = db.session.get(Film, entry.film_id)
+        film_dict = film.to_dict()
         film_dict["date_added"] = entry.date_added.isoformat()
         film_dict["public"] = entry.public
         result.append(film_dict)
